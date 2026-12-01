@@ -12,7 +12,7 @@ import { boundedSupabaseFetch } from "../lib/supabase.js";
 import type { SupabaseClient } from "../lib/supabase.js";
 import { readPackageListing } from "../lib/package-listing.js";
 import { editionConfigSchema, loadRenderImages, withEditionLanguage, requiresEffectiveEbookCoverPolicy, uploadedCoverVersion,
-  EFFECTIVE_EBOOK_COVER_POLICY, EFFECTIVE_EBOOK_COVER_RENDERER_VERSION, UPLOADED_WRAP_RENDERER_VERSION } from "./editions.js";
+  EFFECTIVE_EBOOK_COVER_POLICY, supportsEffectiveEbookCoverMetadata, UPLOADED_WRAP_RENDERER_VERSION } from "./editions.js";
 
 const channelSchema = z.enum(["export", "kdp", "apple", "barnesnoble", "lulu", "googleplay"]);
 const retailerChannelSchema = z.enum(["kdp", "apple", "barnesnoble", "lulu", "googleplay"]);
@@ -386,7 +386,7 @@ export function assertSavedRenderedCoverPolicy(config: z.infer<typeof editionCon
     }
     return;
   }
-  if (!response.success || response.data.usage.coverRendererVersion !== EFFECTIVE_EBOOK_COVER_RENDERER_VERSION
+  if (!response.success || !supportsEffectiveEbookCoverMetadata(response.data.usage.coverRendererVersion)
     || response.data.usage.coverMetadataPolicy !== EFFECTIVE_EBOOK_COVER_POLICY
     || covers.length !== 1 || covers[0].type !== "rendered_cover" || covers[0].filename !== "cover.png" || covers[0].mimeType !== "image/png") {
     throw new AppError(422, "The selected render uses unsupported cover metadata. Render again with the updated renderer and a new request key before creating a package.",

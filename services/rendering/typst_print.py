@@ -14,7 +14,7 @@ from manuscript import (
     table_header_rows, table_rows, table_spans,
 )
 
-RENDERER_VERSION = "pdf-1.21.0-amiri"
+RENDERER_VERSION = "pdf-1.21.1-amiri"
 _DIRECTORY = Path(__file__).resolve().parent
 _TEMPLATE = (_DIRECTORY / "typst_print.typ").read_bytes()
 _FONTS = _DIRECTORY / "fonts"

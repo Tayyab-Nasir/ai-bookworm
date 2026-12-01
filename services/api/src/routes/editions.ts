@@ -196,7 +196,9 @@ export const renderResponseSchema = z.object({
 }).strict();
 
 export const EFFECTIVE_EBOOK_COVER_POLICY = "effective-ebook-metadata-v1";
-export const EFFECTIVE_EBOOK_COVER_RENDERER_VERSION = "cover-1.4.0";
+export function supportsEffectiveEbookCoverMetadata(version: unknown) {
+  return version === "cover-1.4.0" || version === "cover-1.5.0";
+}
 export const UPLOADED_WRAP_RENDERER_VERSION = "uploaded-paperback-cover-1.0.0";
 
 export function requiresEffectiveEbookCoverPolicy(config: z.infer<typeof editionConfigSchema>) {
@@ -225,7 +227,7 @@ export function decodeRenderedCover(config: z.infer<typeof editionConfigSchema>,
     throw new AppError(503, "The renderer did not confirm the exact uploaded cover PDF.");
   }
   const affected = requiresEffectiveEbookCoverPolicy(config);
-  if (affected && rendered.coverRendererVersion !== EFFECTIVE_EBOOK_COVER_RENDERER_VERSION) {
+  if (affected && !supportsEffectiveEbookCoverMetadata(rendered.coverRendererVersion)) {
     throw new AppError(503, "The renderer does not support this edition's cover metadata. Update the renderer, then render again with a new request key.",
       undefined, "cover_metadata_policy_unsupported");
   }

@@ -116,3 +116,31 @@ def test_service_returns_actionable_full_bleed_preflight_and_render_errors(monke
     assert "PRINT_FULL_BLEED_RESOLUTION" in {item["code"] for item in preflight.json()["findings"]}
     assert rendered.status_code == 422
     assert "at least 1838 x 2775 pixels" in rendered.json()["detail"]
+
+
+def test_phone_photo_uses_visual_dimensions_for_full_bleed_preflight_and_pdf(monkeypatch):
+    from fastapi.testclient import TestClient
+    from main import app
+
+    # Stored landscape pixels display as a portrait. The red half belongs at the top.
+    image = Image.new("RGB", (2775, 1838), "blue")
+    image.paste("red", (0, 0, 1388, 1838))
+    exif = Image.Exif()
+    exif[274] = 6
+    encoded = io.BytesIO()
+    image.save(encoded, "JPEG", exif=exif)
+    payload = {"bookModel": book(), "editionConfig": {"kind": "print", "bleed_in": 0.125, "bleed_edges": "outer"},
+               "assetImagesBase64": {ASSET: base64.b64encode(encoded.getvalue()).decode()}}
+    monkeypatch.setenv("RENDERING_SERVICE_TOKEN", "fixture-render-token")
+    with TestClient(app) as client:
+        headers = {"x-service-token": "fixture-render-token"}
+        check = client.post("/preflight", headers=headers, json={**payload, "includeArtifact": False})
+        assert check.status_code == 200
+        assert "PRINT_FULL_BLEED_RESOLUTION" not in {item["code"] for item in check.json()["findings"]}
+        result = client.post("/render", headers=headers, json=payload)
+        assert result.status_code == 200, result.text[:300]
+    pages = PdfReader(io.BytesIO(base64.b64decode(result.json()["artifactBase64"]))).pages
+    placed = pages[2].images[0].image.convert("RGB")
+    assert placed.size == (1838, 2775)
+    assert placed.getpixel((900, 600)) == pytest.approx((255, 0, 0), abs=3)
+    assert placed.getpixel((900, 2100)) == pytest.approx((0, 0, 255), abs=3)

@@ -119,7 +119,7 @@ test("Lulu orientation is accepted only for an uploaded right-to-left template",
 });
 
 const coverPolicy = "effective-ebook-metadata-v1";
-const coverVersion = "cover-1.4.0";
+const coverVersion = "cover-1.5.0";
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 7]);
 const epub = Buffer.from("PK\u0003\u0004saved-ebook-fixture");
 const checksum = (value: Buffer) => createHash("sha256").update(value).digest("hex");
@@ -140,7 +140,7 @@ test("affected ebook cover completion requires the reviewed renderer and retains
   for (const metadata_overrides of [{ title: "" }, { subtitle: "" }, { author: "" }, { language: "fr" }]) {
     const selected = editionConfigSchema.parse({ kind: "ebook", cover: { asset_id: COVER }, metadata_overrides });
     const output = { ...rendered, coverFormat: "png" as const, coverArtifactBase64: png.toString("base64"), coverSha256: checksum(png) };
-    for (const coverRendererVersion of [undefined, null, "cover-1.3.0", "cover-1.5.0"]) {
+    for (const coverRendererVersion of [undefined, null, "cover-1.3.0", "cover-1.6.0"]) {
       assert.throws(() => decodeRenderedCover(selected, { ...output, coverRendererVersion }), /cover metadata.*render again/iu);
     }
     const decoded = decodeRenderedCover(selected, { ...output, coverRendererVersion: coverVersion })!;

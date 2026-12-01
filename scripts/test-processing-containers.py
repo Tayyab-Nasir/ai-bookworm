@@ -142,7 +142,7 @@ def main():
         assert preflight["ruleVersion"] == "core-1.0.17+google-play-1.2.0"
         arabic = check_json(container, "/render", amiri_request)
         arabic_pdf = base64.b64decode(arabic["artifactBase64"], validate=True)
-        assert arabic["rendererVersion"] == "pdf-1.21.0-amiri"
+        assert arabic["rendererVersion"] == "pdf-1.21.1-amiri"
         assert arabic_pdf.startswith(b"%PDF-") and hashlib.sha256(arabic_pdf).hexdigest() == arabic["sha256"]
         arabic_proof = check_json(container, "/preflight", amiri_request)
         assert arabic_proof["errors"] == 0, arabic_proof["findings"]

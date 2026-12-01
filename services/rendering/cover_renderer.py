@@ -12,7 +12,7 @@ from print_fonts import _missing
 from rtl_text import cover_rtl_issues
 from publication_metadata import effective_publication_metadata
 
-COVER_RENDERER_VERSION = "cover-1.4.0"
+COVER_RENDERER_VERSION = "cover-1.5.0"
 
 
 def _font(size: int, bold: bool = False):
@@ -132,7 +132,7 @@ def compose_front_cover(
         raise ValueError("QR label contains characters unsupported by the cover font")
     try:
         with Image.open(BytesIO(artwork)) as source:
-            source.load()
+            ImageOps.exif_transpose(source, in_place=True)
             image = ImageOps.fit(source.convert("RGB"), _target_size(edition), method=Image.Resampling.LANCZOS)
     except (UnidentifiedImageError, OSError, ValueError) as error:
         raise ValueError("cover asset is not a supported image") from error

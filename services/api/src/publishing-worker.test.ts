@@ -313,9 +313,9 @@ test("leased render completion persists verified cover version and policy", asyn
   } }) as never;
   const result = await runOnePublishingJob(sb, { fetcher: async () => Response.json({ format: "epub",
     artifactBase64: fixture.epub.toString("base64"), sha256: fixture.digest(fixture.epub), rendererVersion: "fixture",
-    coverArtifactBase64: fixture.png.toString("base64"), coverSha256: fixture.digest(fixture.png), coverFormat: "png", coverRendererVersion: "cover-1.4.0" }) });
+    coverArtifactBase64: fixture.png.toString("base64"), coverSha256: fixture.digest(fixture.png), coverFormat: "png", coverRendererVersion: "cover-1.5.0" }) });
   assert.deepEqual(result, { status: "succeeded", jobId: JOB });
-  assert.equal((completed?.usage as Row).coverRendererVersion, "cover-1.4.0");
+  assert.equal((completed?.usage as Row).coverRendererVersion, "cover-1.5.0");
   assert.equal((completed?.usage as Row).coverMetadataPolicy, "effective-ebook-metadata-v1");
   assert.deepEqual(fixture.uploads.map(upload => upload.bytes), [fixture.epub, fixture.png]);
 });
@@ -343,7 +343,7 @@ test("leased render records an actionable QR failure without uploading or retryi
 });
 
 test("publishing worker terminally rejects incompatible cover versions without redispatch", async () => {
-  for (const coverRendererVersion of [null, "cover-1.3.0", "cover-1.5.0"]) {
+  for (const coverRendererVersion of [null, "cover-1.3.0", "cover-1.6.0"]) {
     const fixture = await savedCoverWorkerFixture(true);
     let terminal = false, dispatches = 0, completions = 0;
     const failures: Row[] = [];

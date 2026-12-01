@@ -15,7 +15,7 @@ import warnings
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 import anyio
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -255,7 +255,7 @@ def _illustrations(req, edition) -> dict[str, bytes]:
             raise HTTPException(422, "illustration assets exceed rendering limits")
         try:
             with Image.open(BytesIO(raw)) as source:
-                source.load()
+                ImageOps.exif_transpose(source, in_place=True)
                 image = source.convert("RGB")
                 if max_width is not None and image.width > max_width:
                     height = max(1, round(image.height * max_width / image.width))

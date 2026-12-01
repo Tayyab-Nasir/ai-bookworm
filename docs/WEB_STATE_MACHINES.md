@@ -274,6 +274,13 @@ See [local processing recovery](LOCAL_PROCESSING_RUNTIME.md) and
   from chapter illustrations, even when both use the same source artwork.
   Native package verification checks that the embedded PNG matches the cover
   proof included in the retailer ZIP.
+- Cover composition and chapter illustration rendering apply the uploaded
+  image's EXIF orientation before cropping, measuring resolution or placing
+  text and QR codes. Full-bleed preflight measures the same upright pixels as
+  the print renderer. To correct an older sideways proof, render the edition
+  again and select the new proof for packaging. Regressions exercise rotated
+  and mirrored artwork in `services/rendering/tests/test_rendering.py` and
+  `services/rendering/tests/test_full_bleed_illustrations.py`.
 - Saved EPUB proofs can be selected for packaging after reopening Publishing
   Studio. Retailer preflight checks the stored EPUB and cover through the
   private publishing service. It requires the saved render to match the

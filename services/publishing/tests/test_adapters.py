@@ -1387,7 +1387,7 @@ def test_odd_book_renders_preflights_and_packages_without_manual_blank_page(monk
         response = client.post("/render", headers=headers, json=payload)
         assert response.status_code == 200, response.text
         rendered = response.json()
-        assert rendered["coverRendererVersion"] == "paperback-cover-1.2.0"
+        assert rendered["coverRendererVersion"] == "paperback-cover-1.3.0"
         interior = base64.b64decode(rendered["artifactBase64"])
         cover = base64.b64decode(rendered["coverArtifactBase64"])
         assert len(PdfReader(BytesIO(interior)).pages) == 25

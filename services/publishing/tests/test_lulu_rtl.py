@@ -74,7 +74,7 @@ def test_lulu_rtl_package_reverses_saved_pages_without_moving_print_content(monk
         response = renderer.post("/render", headers=headers, json=request)
         assert response.status_code == 200, response.text
         rendered = response.json()
-        assert rendered["rendererVersion"] == "pdf-1.21.0-amiri"
+        assert rendered["rendererVersion"] == "pdf-1.21.1-amiri"
         assert base64.b64decode(rendered["coverArtifactBase64"]) == original_cover
         numeric_confirmation = {**request["editionConfig"], "wrap_cover": {
             **request["editionConfig"]["wrap_cover"], "lulu_rtl": 1,

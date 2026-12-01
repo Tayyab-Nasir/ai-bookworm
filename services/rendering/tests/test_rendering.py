@@ -299,6 +299,44 @@ def test_reusing_cover_artwork_in_a_chapter_keeps_the_illustration_uncomposed(pu
             assert illustration.tobytes() == original.tobytes()
 
 
+@pytest.mark.parametrize(("image_format", "orientation", "inverse"), [
+    ("JPEG", 6, Image.Transpose.ROTATE_90),
+    ("PNG", 7, Image.Transpose.TRANSVERSE),
+    ("JPEG", 2, Image.Transpose.FLIP_LEFT_RIGHT),
+])
+def test_camera_artwork_has_upright_pixels_in_both_epub_images(publication_date_render_client, image_format, orientation, inverse):
+    portrait = Image.new("RGB", (200, 300), "red")
+    portrait.paste("blue", (100, 0, 200, 150))
+    portrait.paste("green", (0, 150, 100, 300))
+    portrait.paste("yellow", (100, 150, 200, 300))
+    source = io.BytesIO()
+    exif = Image.Exif()
+    exif[274] = orientation
+    portrait.transpose(inverse).save(source, image_format, exif=exif)
+    asset = "11111111-1111-4111-8111-111111111111"
+    book = copy.deepcopy(VALID)
+    book["assets"] = [{"id": asset, "role": "illustration", "altText": "Four colors"}]
+    book["chapters"][0]["nodes"].append({"id": "photo", "type": "image", "assetId": asset, "altText": "Four colors"})
+    encoded = base64.b64encode(source.getvalue()).decode()
+    config = {"kind": "ebook", "cover": {"asset_id": asset, "overlay_opacity": 0,
+              "title_on_cover": False, "subtitle_on_cover": False, "author_on_cover": False}}
+    response = publication_date_render_client.post("/render", headers={"x-service-token": "publication-date-fixture"},
+        json={"bookModel": book, "editionConfig": config, "coverBase64": encoded, "assetImagesBase64": {asset: encoded}})
+    assert response.status_code == 200, response.text[:300]
+    result = response.json()
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(result["artifactBase64"]))) as archive:
+        cover = archive.read("OEBPS/cover.png")
+        assert cover == base64.b64decode(result["coverArtifactBase64"])
+        for data, size in [(cover, (1600, 2400)), (archive.read(f"OEBPS/images/{asset}.png"), portrait.size)]:
+            with Image.open(io.BytesIO(data)) as output:
+                assert output.size == size
+                assert output.getexif().get(274, 1) == 1
+                for x, y in [(1, 1), (3, 1), (1, 3), (3, 3)]:
+                    pixels = output.getpixel((x * output.width // 4, y * output.height // 4))
+                    expected = portrait.getpixel((x * portrait.width // 4, y * portrait.height // 4))
+                    assert pixels == pytest.approx(expected, abs=3)
+
+
 @pytest.mark.parametrize("url", [
     "not-a-url", "https://", "https://[invalid", "https:author.example",
     "https:/author.example", "https:///author.example", "https://author.example/a\nb",
@@ -348,7 +386,7 @@ def test_effective_ebook_cover_http_png_matches_listing_and_exact_embedded_epub(
     png = base64.b64decode(result["coverArtifactBase64"])
     assert result["coverSha256"] == expected_sha
     assert png == expected_png
-    assert result["coverRendererVersion"] == "cover-1.4.0"
+    assert result["coverRendererVersion"] == "cover-1.5.0"
     epub = base64.b64decode(result["artifactBase64"])
     assert (epub, result["sha256"]) == render_epub(control_book, control_edition, expected_png)
     with zipfile.ZipFile(io.BytesIO(epub)) as archive:

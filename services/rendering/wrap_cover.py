@@ -25,7 +25,7 @@ from rtl_text import requires_bidi_layout
 from kdp_print import kdp_page_count, kdp_page_range
 from print_fonts import _missing
 
-VERSION = "paperback-cover-1.2.0"
+VERSION = "paperback-cover-1.3.0"
 UPLOADED_VERSION = "uploaded-paperback-cover-1.0.0"
 BLEED = 0.125
 FACTORS = {"kdp-white": 0.002252, "kdp-cream": 0.0025,

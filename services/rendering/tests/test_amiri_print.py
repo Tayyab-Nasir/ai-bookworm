@@ -130,7 +130,7 @@ def test_normal_render_route_returns_amiri_version_and_actual_bytes(monkeypatch)
         response = client.post("/render", headers=headers, json=payload)
         assert response.status_code == 200, response.text
         result = response.json()
-        assert result["rendererVersion"] == "pdf-1.21.0-amiri"
+        assert result["rendererVersion"] == "pdf-1.21.1-amiri"
         pdf = base64.b64decode(result["artifactBase64"], validate=True)
         assert hashlib.sha256(pdf).hexdigest() == result["sha256"]
         assert PdfReader(io.BytesIO(pdf)).metadata.title == TITLE

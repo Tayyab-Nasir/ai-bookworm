@@ -1266,7 +1266,7 @@ test("package persistence rejection retains the request and private ZIP for reco
 });
 
 test("synchronous ebook rendering retains verified cover policy and rejects unsupported completion versions", async (t) => {
-  for (const coverRendererVersion of ["cover-1.4.0", "cover-1.3.0", null]) {
+  for (const coverRendererVersion of ["cover-1.5.0", "cover-1.4.0", "cover-1.3.0", null]) {
     const store = baseStore();
     store.tables.editions[0].edition_metadata_json = { kind: "ebook", cover: { asset_id: COVER }, metadata_overrides: { title: "" } };
     const app = await buildApp(() => fakeSupabase(store), { renderFetch: successfulRenderer([], coverRendererVersion) });
@@ -1274,7 +1274,7 @@ test("synchronous ebook rendering retains verified cover policy and rejects unsu
     const initialObjects = store.objects.size;
     const response = await app.inject({ method: "POST", url: `/v1/editions/${EDITION}/render`, headers: auth,
       payload: { idempotencyKey: crypto.randomUUID() } });
-    if (coverRendererVersion === "cover-1.4.0") {
+    if (coverRendererVersion === "cover-1.4.0" || coverRendererVersion === "cover-1.5.0") {
       assert.equal(response.statusCode, 201, response.body);
       const usage = (store.tables.publishing_jobs[0].response_json as Row).usage as Row;
       assert.equal(usage.coverRendererVersion, coverRendererVersion);
