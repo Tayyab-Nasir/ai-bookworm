@@ -114,15 +114,21 @@ async function freshContext() {
   return context;
 }
 async function verifyWriter(page, id) {
-  const session = await page.request.get(webOrigin + '/api/auth/session');
-  assert.equal(session.status(), 200);
-  const { user } = await session.json();
-  assert.ok(user.email === email);
-  const result = await page.request.get(webOrigin + '/api/backend/v1/workspaces/' + id + '/members');
-  assert.equal(result.status(), 200);
-  const members = (await result.json()).members.filter(member => member.user_id === user.id);
-  assert.deepEqual(members.map(member => member.role), ['writer']);
-  return user.id;
+  // Chromium owns the Secure loopback cookies used by the production web app.
+  const identity = await page.evaluate(async workspaceId => {
+    const session = await fetch('/api/auth/session');
+    if (!session.ok) return { sessionStatus: session.status };
+    const { user } = await session.json();
+    const result = await fetch('/api/backend/v1/workspaces/' + workspaceId + '/members');
+    const rows = result.ok ? (await result.json()).members : [];
+    return { sessionStatus: session.status, membersStatus: result.status, id: user.id, email: user.email,
+      roles: rows.filter(row => row.user_id === user.id).map(row => row.role) };
+  }, id);
+  assert.equal(identity.sessionStatus, 200);
+  assert.equal(identity.membersStatus, 200);
+  assert.ok(identity.email === email);
+  assert.deepEqual(identity.roles, ['writer']);
+  return identity.id;
 }
 try {
   await expect.poll(async () => {
@@ -143,7 +149,7 @@ try {
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   const resume = page.getByRole('link', { name: 'Continue to your invitation' });
   await expect(resume).toBeVisible();
-  assert.equal((await page.request.get(webOrigin + '/api/auth/session')).status(), 401);
+  assert.equal(await page.evaluate(async () => (await fetch('/api/auth/session')).status), 401);
   checking('author opens delivered confirmation in a second tab');
   const callback = await context.newPage();
   await callback.goto(await readMailLink('signup'));
