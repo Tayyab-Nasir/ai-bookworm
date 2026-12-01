@@ -620,6 +620,54 @@ test("reset requires an authenticated session and recovery response does not enu
   assert.match((await response.json()).message, /^If this address/);
 });
 
+test("invited author returns to the invitation after email signup, recovery and password update", async () => {
+  const target = "/team/accept";
+  const next = target + "#token=keep-in-tab";
+  const baseline = provider;
+  provider = (url, init) => {
+    if (url.pathname === "/auth/v1/signup") return Response.json({ ...user, identities: [] });
+    if (url.pathname === "/auth/v1/verify") return Response.json(authSession());
+    return baseline(url, init);
+  };
+  const signup = await invoke("signup", { name: "Invited author", email: user.email, password: "fixture-password", next });
+  assert.equal((await signup.json()).confirmationRequired, true);
+  const linkFor = (pathname: string) => {
+    const upstream = calls.find(call => new URL(call.url).pathname === pathname);
+    assert.ok(upstream);
+    return new URL(new URL(upstream.url).searchParams.get("redirect_to")!);
+  };
+  const confirmation = linkFor("/auth/v1/signup");
+  assert.equal(confirmation.searchParams.get("next"), target);
+  confirmation.searchParams.set("type", "signup");
+  confirmation.searchParams.set("token_hash", "fixture-signup-hash");
+  const confirmed = await callback(new NextRequest(confirmation));
+  assert.equal(confirmed.headers.get("location"), "http://localhost:3000/team/accept");
+
+  const forgot = await invoke("forgot-password", { email: user.email, next });
+  assert.equal(forgot.status, 200);
+  const recovery = linkFor("/auth/v1/recover");
+  assert.equal(recovery.searchParams.get("next"), "/settings/password");
+  assert.equal(recovery.searchParams.get("after"), target);
+  for (const flow of ["code", "token_hash"]) {
+    const url = new URL(recovery);
+    url.searchParams.set(flow, "fixture-recovery");
+    if (flow === "token_hash") url.searchParams.set("type", "recovery");
+    const recovered = await callback(new NextRequest(url, { headers: { cookie: cookies(forgot) } }));
+    const form = new URL(recovered.headers.get("location")!);
+    assert.equal(form.pathname, "/settings/password");
+    assert.equal(form.searchParams.get("next"), target);
+    const updated = await invoke("reset-password", { password: "new-fixture-password", next: form.searchParams.get("next") }, cookies(recovered));
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).redirectTo, target);
+  }
+  assert.ok(calls.every(call => !call.url.includes("keep-in-tab")));
+});
+
+test("an expired confirmation preserves the internal destination for a new sign-in", async () => {
+  const result = await callback(new NextRequest("http://localhost:3000/auth/callback?next=%2Fteam%2Faccept"));
+  assert.equal(result.headers.get("location"), "http://localhost:3000/login?error=confirmation&next=%2Fteam%2Faccept");
+});
+
 test("callback failure is a fixed login URL, never an external next target", async () => {
   const response = await callback(new NextRequest("http://localhost:3000/auth/callback?next=https://evil.test"));
   assert.equal(response.headers.get("location"), "http://localhost:3000/login?error=confirmation");

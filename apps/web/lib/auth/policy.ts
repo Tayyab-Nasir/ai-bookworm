@@ -5,8 +5,17 @@ export function safeNext(value: unknown, fallback = "/dashboard"): string {
     const url = new URL(value, "https://bookworm.invalid");
     if (url.origin !== "https://bookworm.invalid") return fallback;
     if (!/^\/(dashboard|books|assets|community|settings|billing|team|tasks|approvals|referrals|admin)(\/|\?|#|$)/.test(value)) return fallback;
+    if (url.pathname === "/team/accept" || url.pathname === "/team/accept/") return "/team/accept";
     return value;
   } catch { return fallback; }
+}
+
+export type AuthPageProps = { searchParams: Promise<{ next?: string | string[] }> };
+
+export function withAuthNext(path: string, value: unknown): string {
+  const next = safeNext(value);
+  if (next === "/dashboard") return path;
+  return path + (path.includes("?") ? "&next=" : "?next=") + encodeURIComponent(next);
 }
 
 export function sameOrigin(request: Request, expectedOrigin: string): boolean {

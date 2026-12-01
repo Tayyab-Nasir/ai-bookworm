@@ -3,8 +3,10 @@ import Link from "next/link";
 import { AuthCard } from "../../components/AuthCard";
 import BookieMascot from "../../components/BookieMascot";
 import styles from "../bookiewookie.module.css";
+import { safeNext, type AuthPageProps } from "../../lib/auth/policy";
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }: AuthPageProps) {
+  const next = safeNext((await searchParams).next);
   return (
     <main className={styles.site}>
       <header className={styles.header}>
@@ -12,7 +14,7 @@ export default function SignupPage() {
       </header>
       <div className={styles.signupGrid}>
         <BookieMascot signup />
-        <AuthCard
+        <AuthCard next={next}
           mode="signup"
           appearance="paper"
           headline="Create your account"

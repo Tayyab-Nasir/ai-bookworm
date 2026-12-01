@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
+import { withAuthNext } from "../lib/auth/policy";
 import { rememberReferral } from "../lib/referrals";
 import styles from "../app/bookiewookie.module.css";
 
@@ -14,6 +15,7 @@ interface AuthCardProps {
   altPrompt: string;
   altLabel: string;
   altHref: string;
+  next?: string;
   showName?: boolean;
   showForgot?: boolean;
   showRemember?: boolean;
@@ -30,6 +32,7 @@ export function AuthCard({
   altPrompt,
   altLabel,
   altHref,
+  next = "/dashboard",
   showName = false,
   showForgot = false,
   showRemember = false,
@@ -73,8 +76,6 @@ export function AuthCard({
     setErrorAction(action);
     setMessage(null);
     try {
-      const params = new URLSearchParams(window.location.search);
-      const next = params.get("next");
       rememberReferral(window.location.search);
       const response = await fetch(`/api/auth/${action}`, {
         method: "POST", credentials: "same-origin",
@@ -187,7 +188,7 @@ export function AuthCard({
                   Password
                 </label>
                 {(showForgot || mode === "login") && (
-                  <Link href="/forgot-password" className="text-[11px] font-medium tracking-[0.05em] text-[#9a9a9a] transition-colors duration-200 hover:text-white">
+                  <Link href={withAuthNext("/forgot-password", next)} className="text-[11px] font-medium tracking-[0.05em] text-[#9a9a9a] transition-colors duration-200 hover:text-white">
                     Forgot?
                   </Link>
                 )}
@@ -212,7 +213,10 @@ export function AuthCard({
             </div>}
 
             {error && errorAction !== "google" && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{error}</p>}
-            {message && <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-100">{message}</p>}
+            {message && <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-100">
+              {message}
+              {mode === "signup" && next === "/team/accept" && <> After confirming your email, return to this tab. <Link href="/team/accept" className="underline">Continue to your invitation</Link></>}
+            </p>}
 
             {showRemember && (
               <label className="flex cursor-pointer items-center gap-2.5 pl-1">
@@ -273,10 +277,10 @@ export function AuthCard({
       <p className="mt-7 text-center text-[13px] tracking-[-0.01em] text-[#8a8a8a]">
         {altPrompt}{" "}
         <Link
-          href={altHref}
+          href={passwordOnly ? next : withAuthNext(altHref, next)}
           className="text-white font-medium transition-colors duration-200 hover:text-[#d8d8d8]"
         >
-          {altLabel}
+          {passwordOnly && next !== "/dashboard" ? "Continue without changing password" : altLabel}
         </Link>
       </p>
     </div>

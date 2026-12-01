@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { withAuthNext } from "../lib/auth/policy";
 import { useEffect, useState } from "react";
 
 const NAV_LINKS = [["The studio", "/#studio"]] as const;
@@ -27,7 +28,8 @@ function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ authNext }: { authNext?: string }) {
+  const signup = withAuthNext("/signup", authNext);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export function SiteHeader() {
 
       <div className="flex items-center justify-end gap-2.5">
         <Link
-          href="/signup"
+          href={signup}
           className="glass-solid metal-shine hidden min-h-11 items-center rounded-full px-5 text-[13px] font-semibold text-black sm:inline-flex"
         >
           <span className="relative z-10">Create your account</span>
@@ -103,7 +105,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <Link
-          href="/signup"
+          href={signup}
           onClick={() => setMenuOpen(false)}
           tabIndex={menuOpen ? 0 : -1}
           className={`glass-solid metal-shine mt-auto flex min-h-14 w-full items-center justify-between rounded-full px-5 text-base font-semibold text-black transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] ${menuOpen ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}

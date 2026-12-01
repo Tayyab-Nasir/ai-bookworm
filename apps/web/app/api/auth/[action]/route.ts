@@ -53,12 +53,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
       if (identityError || !identity.user) return finish(authError(401, "Open a fresh password-reset email before setting a password."));
       const { error } = await supabase.auth.updateUser({ password: body.password });
       if (error) return finish(authError(error.status === 429 ? 429 : 422, "Password could not be updated. Choose a different password or request a new reset link."));
-      return finish(NextResponse.json({ ok: true, redirectTo: "/dashboard" }));
+      return finish(NextResponse.json({ ok: true, redirectTo: next }));
     }
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : body.email;
     if (!validEmail(email)) return finish(authError(422, "Enter a valid email address."));
     if (action === "forgot-password") {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/settings/password` });
+      const resetCallback = new URL("/auth/callback", origin);
+      resetCallback.searchParams.set("next", "/settings/password");
+      if (next !== "/dashboard" && next !== "/settings/password") resetCallback.searchParams.set("after", next);
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: resetCallback.href });
       if (error?.status === 429) return finish(authError(429, "Too many requests. Wait before requesting another email."));
       if (error && (!error.status || error.status >= 500)) return finish(authError(503, "Email delivery is temporarily unavailable. Please retry."));
       // Do not expose whether an address has an account.
