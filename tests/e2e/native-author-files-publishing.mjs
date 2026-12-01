@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect as playwrightExpect } from '@playwright/test';
 import { localFetch, requireNativeAuthorRunner } from './native-author-files-guard.mjs';
-import { nativeBrowserJson } from './native-author-files-browser.mjs';
+import { nativeBrowserJson, nativeBrowserStep } from './native-author-files-browser.mjs';
 
 const expect = playwrightExpect.configure({ timeout: 30_000 });
 
@@ -48,21 +48,27 @@ export async function runNativePublishingBrowser({ page, bookId, passage, screen
   const imported = chapters.body.chapters.filter(chapter => chapter.title !== 'Browser review');
   assert.equal(imported.length, 1);
   for (const kind of ['ebook', 'print']) {
-    onStage(`native ${kind} edition save and reload`);
+    onStage(`native ${kind} edition prepare draft`);
     await page.getByRole('button', { name: kind === 'ebook' ? 'New EPUB' : 'New print', exact: true }).click();
     if (kind === 'print') {
       await page.getByRole('combobox', { name: 'Body font', exact: true }).selectOption('BookwormVera');
       await page.getByRole('combobox', { name: 'Heading font', exact: true }).selectOption('BookwormVera-Bold');
     }
     const [created] = await Promise.all([
-      page.waitForResponse(response => new URL(response.url()).pathname.endsWith(`/books/${bookId}/editions`) && response.request().method() === 'POST'),
-      page.getByRole('button', { name: 'Save edition', exact: true }).click(),
+      nativeBrowserStep(`native ${kind} edition create response`, page.waitForResponse(response =>
+        new URL(response.url()).pathname.endsWith(`/books/${bookId}/editions`) && response.request().method() === 'POST')),
+      nativeBrowserStep(`native ${kind} edition save click`, page.getByRole('button', { name: 'Save edition', exact: true }).click()),
     ]);
+    onStage(`native ${kind} edition validate receipt`);
     assert.equal(created.status(), 201);
-    const edition = await created.json();
+    const edition = await nativeBrowserJson(created);
+    onStage(`native ${kind} edition save confirmation`);
     await expect(page.getByText('Edition settings saved.', { exact: true })).toBeVisible();
+    onStage(`native ${kind} edition reload page`);
     await page.reload();
+    onStage(`native ${kind} edition reopen saved edition`);
     await page.getByRole('button', { name: new RegExp(`^${kind} `, 'i') }).click();
+    onStage(`native ${kind} edition verify saved format and fonts`);
     await expect(page.getByRole('combobox', { name: 'Format', exact: true })).toHaveValue(kind);
     if (kind === 'print') {
       await expect(page.getByRole('combobox', { name: 'Body font', exact: true })).toHaveValue('BookwormVera');
