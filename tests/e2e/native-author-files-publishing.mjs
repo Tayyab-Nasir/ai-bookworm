@@ -283,7 +283,7 @@ export async function runNativeRetailerBrowser({ page, retailer, service, screen
         const bnPolicyFindings = preflight.findings.filter(item => bnPolicyCodes.includes(item.code));
         if (channel === 'barnesnoble') {
           const expectedCodes = edition.kind === 'print' ? bnPolicyCodes : bnPolicyCodes.slice(0, 1);
-          assert.match(preflight.ruleVersion, /\+barnesnoble-1\.4\.0$/);
+          assert.match(preflight.ruleVersion, /\+barnesnoble-1\.5\.0$/);
           assert.deepEqual(bnPolicyFindings.map(item => item.code).sort(), expectedCodes);
           for (const finding of bnPolicyFindings) {
             assert.equal(finding.severity, 'warning');
