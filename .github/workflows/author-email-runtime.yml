@@ -1,0 +1,70 @@
+name: Invited author email acceptance
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &email_paths
+      - '.github/workflows/author-email-runtime.yml'
+      - 'ops/native-author-email/**'
+      - 'tests/e2e/native-author-email.mjs'
+      - 'tests/e2e/native-author-files-guard.mjs'
+      - 'apps/web/app/api/auth/**'
+      - 'apps/web/app/api/backend/**'
+      - 'apps/web/app/auth/**'
+      - 'apps/web/app/login/**'
+      - 'apps/web/app/signup/**'
+      - 'apps/web/app/forgot-password/**'
+      - 'apps/web/app/settings/password/**'
+      - 'apps/web/app/team/accept/**'
+      - 'apps/web/components/AuthCard.tsx'
+      - 'apps/web/components/InvitationAcceptance.tsx'
+      - 'apps/web/lib/auth/**'
+      - 'services/api/src/routes/team.ts'
+      - 'services/api/src/routes/workspaces.ts'
+      - 'packages/api-client/**'
+      - 'supabase/migrations/**'
+      - 'package-lock.json'
+  push:
+    branches: [main, master, 'codex/**']
+    paths: *email_paths
+permissions:
+  contents: read
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3
+        with:
+          version: 2.120.0
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Build the production web app
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          BOOKWORM_DIST_DIR: .next-native-author
+        run: node node_modules/next/dist/bin/next build apps/web
+      - name: Verify confirmation, invitation acceptance and password recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stack="$(mktemp -d)"
+          mkdir "$stack/supabase"
+          cp ops/native-author-email/config.toml "$stack/supabase/config.toml"
+          cp -r supabase/migrations "$stack/supabase/migrations"
+          network="$(docker network create --driver bridge --opt com.docker.network.bridge.host_binding_ipv4=127.0.0.1 bookworm-email-ci)"
+          trap 'supabase stop --workdir "$stack" --project-id bookworm-author-email-ci --no-backup >/dev/null 2>&1 || true; docker network rm "$network" >/dev/null 2>&1 || true' EXIT
+          # The startup and status banners contain disposable credentials.
+          if ! supabase start --workdir "$stack" --network-id "$network" --exclude realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >"$stack/start.log" 2>&1; then
+            echo "Disposable email stack failed to start"
+            exit 1
+          fi
+          env -i HOME="$HOME" PATH="$PATH" GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" \
+            BOOKWORM_NATIVE_AUTHOR_TEST=1 NODE_ENV=production node --import tsx tests/e2e/native-author-email.mjs "$stack" "$network"
